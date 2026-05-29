@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoporteQuiz — Comandos Windows</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #00ff9d;
+    --warn: #ff4d6d;
+    --text: #c8daf0;
+    --dim: #4a6080;
+    --correct: #00ff9d;
+    --wrong: #ff4d6d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes gridMove {
+    0% { transform: translate(0,0); }
+    100% { transform: translate(40px, 40px); }
+  }
+
+  /* Scanline overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+    padding: 20px;
+    position: relative;
+    z-index: 10;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    animation: blink 2s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  h1 {
+    font-size: clamp(22px, 5vw, 36px);
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--dim);
+    margin-top: 6px;
+    font-weight: 300;
+    letter-spacing: 1px;
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+  }
+
+  .stat-pill {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .stat-label { color: var(--dim); font-size: 10px; letter-spacing: 1px; }
+  .stat-value { color: var(--accent); font-size: 18px; font-weight: 600; }
+  .stat-value.correct { color: var(--correct); }
+  .stat-value.wrong { color: var(--wrong); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.6;
+  }
+
+  .card.correct-card { border-color: var(--correct); box-shadow: 0 0 20px rgba(0,255,157,0.15); }
+  .card.wrong-card { border-color: var(--wrong); box-shadow: 0 0 20px rgba(255,77,109,0.15); }
+
+  /* Question type badge */
+  .q-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    color: var(--accent);
+    padding: 3px 10px;
+    border-radius: 3px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+
+  .q-number {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+
+  .q-text {
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.5;
+    margin-bottom: 22px;
+  }
+
+  .q-text .cmd {
+    font-family: 'Share Tech Mono', monospace;
+    background: rgba(0,212,255,0.12);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 15px;
+  }
+
+  /* ── OPTIONS ── */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .option {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 13px 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--text);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option:hover:not(.locked) {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.07);
+    transform: translateX(4px);
+  }
+
+  .option-key {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    width: 26px; height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .option:hover:not(.locked) .option-key {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .option.selected-correct {
+    border-color: var(--correct);
+    background: rgba(0,255,157,0.08);
+    color: #fff;
+    animation: pulse-correct 0.4s ease;
+  }
+
+  .option.selected-correct .option-key {
+    background: var(--correct);
+    color: #000;
+    border-color: var(--correct);
+  }
+
+  .option.selected-wrong {
+    border-color: var(--wrong);
+    background: rgba(255,77,109,0.08);
+    animation: shake 0.4s ease;
+  }
+
+  .option.selected-wrong .option-key {
+    background: var(--wrong);
+    color: #fff;
+    border-color: var(--wrong);
+  }
+
+  .option.show-answer {
+    border-color: var(--correct);
+    background: rgba(0,255,157,0.05);
+  }
+
+  .option.show-answer .option-key {
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+
+  .option.locked { cursor: default; }
+
+  @keyframes pulse-correct {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .feedback.show { display: block; }
+  .feedback.fb-correct { background: rgba(0,255,157,0.08); border: 1px solid rgba(0,255,157,0.3); color: var(--correct); }
+  .feedback.fb-wrong { background: rgba(255,77,109,0.08); border: 1px solid rgba(255,77,109,0.3); color: var(--warn); }
+
+  .fb-icon { font-size: 18px; margin-bottom: 4px; display: block; }
+
+  /* ── NEXT BUTTON ── */
+  .btn-next {
+    margin-top: 20px;
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: none;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+  }
+
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,212,255,0.4); }
+  .btn-next.show { display: block; animation: fadeIn 0.4s ease; }
+
+  /* ── RESULTS SCREEN ── */
+  #screen-results {
+    display: none;
+    text-align: center;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .result-ring {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    margin: 0 auto 24px;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .result-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+  }
+
+  .result-ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent2);
+    animation: spin 3s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .result-pct {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 36px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .result-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .result-msg {
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .result-sub {
+    font-size: 13px;
+    color: var(--dim);
+    margin-bottom: 28px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .result-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .result-stat .val { font-size: 28px; font-weight: 800; font-family: 'Share Tech Mono', monospace; }
+  .result-stat .lbl { font-size: 11px; color: var(--dim); letter-spacing: 1px; }
+  .result-stat.good .val { color: var(--correct); }
+  .result-stat.bad .val { color: var(--wrong); }
+
+  .btn-restart {
+    padding: 14px 40px;
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    border-radius: 8px;
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-restart:hover {
+    background: var(--accent);
+    color: #000;
+    box-shadow: 0 0 20px rgba(0,212,255,0.4);
+  }
+
+  /* ── INTRO SCREEN ── */
+  #screen-intro {
+    text-align: center;
+    animation: fadeIn 0.6s ease;
+  }
+
+  .intro-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 24px 0;
+    text-align: left;
+  }
+
+  .info-item {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 13px;
+  }
+
+  .info-item .icon { font-size: 20px; margin-bottom: 6px; display: block; }
+  .info-item .ititle { font-weight: 600; color: #fff; margin-bottom: 2px; font-size: 12px; }
+  .info-item .idesc { color: var(--dim); font-size: 11px; font-family: 'Share Tech Mono', monospace; }
+
+  .btn-start {
+    padding: 16px 48px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 24px rgba(0,212,255,0.4);
+  }
+
+  .btn-start:hover { transform: translateY(-3px); box-shadow: 0 10px 40px rgba(0,212,255,0.5); }
+
+  /* Glow corners */
+  .glow-tr {
+    position: fixed;
+    top: -100px; right: -100px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .glow-bl {
+    position: fixed;
+    bottom: -100px; left: -100px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,255,157,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="glow-tr"></div>
+<div class="glow-bl"></div>
+
+<div class="container">
+
+  <!-- INTRO -->
+  <div id="screen-intro">
+    <div class="header">
+      <div class="logo">▶ SoporteQuiz v1.0</div>
+      <h1>Soporte<span>Técnico</span></h1>
+      <p class="subtitle">Comandos y atajos de Windows</p>
+    </div>
+    <div class="card">
+      <span class="intro-icon">🖥️</span>
+      <p style="font-size:14px; color:var(--dim); margin-bottom:4px;">Pon a prueba tu conocimiento sobre los ejecutables y atajos de teclado de Windows.</p>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="icon">❓</span>
+          <div class="ititle">10 Preguntas</div>
+          <div class="idesc">Variadas por nivel</div>
+        </div>
+        <div class="info-item">
+          <span class="icon">⚡</span>
+          <div class="ititle">4 Opciones</div>
+          <div class="idesc">Una sola correcta</div>
+        </div>
+        <div class="info-item">
+          <span class="icon">💡</span>
+          <div class="ititle">Feedback inmediato</div>
+          <div class="idesc">Con explicación</div>
+        </div>
+        <div class="info-item">
+          <span class="icon">🏆</span>
+          <div class="ititle">Puntuación final</div>
+          <div class="idesc">Con tu calificación</div>
+        </div>
+      </div>
+
+      <button class="btn-start" onclick="startGame()">INICIAR QUIZ</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="screen-quiz" style="display:none;">
+    <div class="header">
+      <div class="logo">▶ SoporteQuiz v1.0</div>
+      <h1>Soporte<span>Técnico</span></h1>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-pill">
+        <span class="stat-label">PREGUNTA</span>
+        <span class="stat-value" id="stat-q">1/10</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">CORRECTAS</span>
+        <span class="stat-value correct" id="stat-correct">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">INCORRECTAS</span>
+        <span class="stat-value wrong" id="stat-wrong">0</span>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+
+    <div class="card" id="quiz-card">
+      <div class="q-badge" id="q-badge">EJECUTABLE</div>
+      <div class="q-number" id="q-number">PREGUNTA 01</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()">SIGUIENTE →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="screen-results">
+    <div class="header">
+      <div class="logo">▶ RESULTADO FINAL</div>
+      <h1>Misión<span> Completada</span></h1>
+    </div>
+
+    <div class="card">
+      <div class="result-ring">
+        <div class="result-pct" id="result-pct">0%</div>
+        <div class="result-label">SCORE</div>
+      </div>
+
+      <div class="result-msg" id="result-msg">¡Excelente!</div>
+      <div class="result-sub" id="result-sub"></div>
+
+      <div class="result-grid">
+        <div class="result-stat good">
+          <div class="val" id="r-correct">0</div>
+          <div class="lbl">✓ CORRECTAS</div>
+        </div>
+        <div class="result-stat bad">
+          <div class="val" id="r-wrong">0</div>
+          <div class="lbl">✗ INCORRECTAS</div>
+        </div>
+      </div>
+
+      <button class="btn-restart" onclick="restartGame()">⟳ JUGAR DE NUEVO</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    type: "EJECUTABLE",
+    text: '¿Qué ejecutable debes escribir en la ventana Ejecutar para ver la versión de Windows?',
+    options: ['DXDIAG', 'WINVER', 'TASKMGR', 'MSCONFIG'],
+    correct: 1,
+    feedback: '✅ WINVER (Windows Version) muestra el cuadro "Acerca de Windows" con la versión exacta del sistema operativo.'
+  },
+  {
+    type: "ATAJO",
+    text: '¿Qué combinación de teclas abre la ventana Ejecutar directamente?',
+    options: ['CTRL + R', 'ALT + R', 'WIN + R', 'SHIFT + R'],
+    correct: 2,
+    feedback: '✅ WIN + R es el atajo para abrir la ventana Ejecutar desde cualquier pantalla en Windows.'
+  },
+  {
+    type: "EJECUTABLE",
+    text: 'Para abrir la <span class="cmd">Herramienta de diagnóstico de DirectX</span>, debes ejecutar:',
+    options: ['DIRECTX', 'DXRUN', 'DXDIAG', 'DIAGTOOL'],
+    correct: 2,
+    feedback: '✅ DXDIAG (DirectX Diagnostic Tool) muestra las características completas del hardware: procesador, RAM, tarjeta gráfica, sonido, etc.'
+  },
+  {
+    type: "ATAJO",
+    text: '¿Qué combinación de teclas abre directamente la Información del Sistema (características del equipo)?',
+    options: ['WIN + I', 'WIN + PAUSE', 'WIN + S', 'CTRL + ALT + DEL'],
+    correct: 1,
+    feedback: '✅ WIN + PAUSE (o WIN + Break) abre directamente el cuadro de Información del Sistema sin necesidad de usar la ventana Ejecutar.'
+  },
+  {
+    type: "EJECUTABLE",
+    text: '¿Qué ejecutable abre el <span class="cmd">Administrador de Tareas</span>?',
+    options: ['TASKMAN', 'TASKLIST', 'TASKMGR', 'PROCMGR'],
+    correct: 2,
+    feedback: '✅ TASKMGR (Task Manager) abre el Administrador de Tareas, donde puedes ver procesos, rendimiento del equipo y más.'
+  },
+  {
+    type: "CONCEPTO",
+    text: 'En el Administrador de Tareas, ¿en qué pestaña puedes ver el uso del procesador y la RAM en tiempo real?',
+    options: ['Procesos', 'Usuarios', 'Rendimiento', 'Detalles'],
+    correct: 2,
+    feedback: '✅ La pestaña "Rendimiento" muestra gráficas en tiempo real del uso de CPU, RAM, disco y red del equipo.'
+  },
+  {
+    type: "EJECUTABLE",
+    text: '¿Cuántas formas de abrir la ventana Ejecutar se mencionan en el material de estudio?',
+    options: ['Solo una', 'Dos formas', 'Tres formas', 'Cuatro formas'],
+    correct: 1,
+    feedback: '✅ Se mencionan DOS formas: mediante el menú de Windows y mediante el atajo de teclado WIN + R.'
+  },
+  {
+    type: "EJECUTABLE",
+    text: 'Para ver las características del equipo, ¿cuál de estos ejecutables NO corresponde a ese propósito?',
+    options: ['DXDIAG', 'WINVER', 'WIN + PAUSE', 'TASKMGR'],
+    correct: 3,
+    feedback: '✅ TASKMGR abre el Administrador de Tareas (para procesos y rendimiento), NO para ver las características del equipo. DXDIAG y WIN+PAUSE sí sirven para eso.'
+  },
+  {
+    type: "ATAJO",
+    text: 'Si presionas <span class="cmd">WIN + R</span> y escribes <span class="cmd">DXDIAG</span>, ¿qué herramienta se abre?',
+    options: [
+      'Administrador de Tareas',
+      'Información de versión de Windows',
+      'Herramienta de diagnóstico de DirectX',
+      'Panel de Control'
+    ],
+    correct: 2,
+    feedback: '✅ DXDIAG abre la Herramienta de diagnóstico de DirectX, que muestra información detallada sobre el hardware y los controladores del sistema.'
+  },
+  {
+    type: "CONCEPTO",
+    text: '¿Qué muestra el cuadro que aparece al ejecutar <span class="cmd">WINVER</span>?',
+    options: [
+      'Los drivers instalados en el equipo',
+      'Las características del procesador y RAM',
+      'La versión y edición de Windows instalada',
+      'Los programas que se ejecutan al inicio'
+    ],
+    correct: 2,
+    feedback: '✅ WINVER muestra el cuadro "Acerca de Windows" con la edición del sistema operativo (ej: Windows 10 Pro), el número de versión y el número de compilación.'
+  }
+];
+
+let current = 0;
+let score = 0;
+let wrong = 0;
+let answered = false;
+let shuffled = [];
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function startGame() {
+  shuffled = shuffle(questions);
+  current = 0; score = 0; wrong = 0;
+  document.getElementById('screen-intro').style.display = 'none';
+  document.getElementById('screen-quiz').style.display = 'block';
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  const q = shuffled[current];
+  const total = shuffled.length;
+
+  // Stats
+  document.getElementById('stat-q').textContent = `${current+1}/${total}`;
+  document.getElementById('stat-correct').textContent = score;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('progress-fill').style.width = `${(current / total) * 100}%`;
+
+  // Card reset
+  const card = document.getElementById('quiz-card');
+  card.className = 'card';
+
+  // Badge & number
+  const badges = { 'EJECUTABLE': 'EJECUTABLE', 'ATAJO': '⌨ ATAJO', 'CONCEPTO': '💡 CONCEPTO' };
+  document.getElementById('q-badge').textContent = badges[q.type] || q.type;
+  document.getElementById('q-number').textContent = `PREGUNTA ${String(current+1).padStart(2,'0')}`;
+  document.getElementById('q-text').innerHTML = q.text;
+
+  // Options
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+  const keys = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div class="option-key">${keys[i]}</div><span>${opt}</span>`;
+    div.onclick = () => selectOption(i);
+    container.appendChild(div);
+  });
+
+  // Feedback & btn
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.innerHTML = '';
+
+  document.getElementById('btn-next').className = 'btn-next';
+  document.getElementById('btn-next').textContent = current === shuffled.length - 1 ? 'VER RESULTADOS →' : 'SIGUIENTE →';
+}
+
+function selectOption(index) {
+  if (answered) return;
+  answered = true;
+
+  const q = shuffled[current];
+  const options = document.querySelectorAll('.option');
+  options.forEach(o => o.classList.add('locked'));
+
+  const isCorrect = index === q.correct;
+  const fb = document.getElementById('feedback');
+  const card = document.getElementById('quiz-card');
+
+  if (isCorrect) {
+    options[index].classList.add('selected-correct');
+    card.classList.add('correct-card');
+    score++;
+    fb.className = 'feedback fb-correct show';
+    fb.innerHTML = `<span class="fb-icon">✦</span>${q.feedback}`;
+  } else {
+    options[index].classList.add('selected-wrong');
+    options[q.correct].classList.add('show-answer');
+    card.classList.add('wrong-card');
+    wrong++;
+    fb.className = 'feedback fb-wrong show';
+    fb.innerHTML = `<span class="fb-icon">✗</span>Incorrecto. La respuesta correcta era: <strong>${q.options[q.correct]}</strong><br><br>${q.feedback}`;
+  }
+
+  document.getElementById('stat-correct').textContent = score;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('btn-next').classList.add('show');
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= shuffled.length) {
+    showResults();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('screen-quiz').style.display = 'none';
+  const res = document.getElementById('screen-results');
+  res.style.display = 'block';
+
+  const pct = Math.round((score / shuffled.length) * 100);
+  document.getElementById('result-pct').textContent = pct + '%';
+  document.getElementById('r-correct').textContent = score;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('result-sub').textContent = `${score} de ${shuffled.length} respuestas correctas`;
+
+  let msg, color;
+  if (pct === 100) { msg = '¡Perfecto! Eres un experto 🏆'; color = '#00ff9d'; }
+  else if (pct >= 80) { msg = '¡Excelente resultado! 🎯'; color = '#00d4ff'; }
+  else if (pct >= 60) { msg = 'Buen trabajo, sigue practicando 💪'; color = '#ffd700'; }
+  else if (pct >= 40) { msg = 'Necesitas repasar el material 📖'; color = '#ff9944'; }
+  else { msg = 'Revisa el material e inténtalo de nuevo 🔄'; color = '#ff4d6d'; }
+
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('result-pct').style.color = color;
+}
+
+function restartGame() {
+  document.getElementById('screen-results').style.display = 'none';
+  startGame();
+}
+</script>
+</body>
+</html>
